@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -38,9 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -67,6 +71,26 @@ data class AuthUserSession(
     val isNewRegistration: Boolean
 )
 
+private fun isValidEmailOrPhone(contact: String): Boolean {
+    val trimmed = contact.trim()
+    if (trimmed.isEmpty()) return false
+    val looksLikeEmail = trimmed.contains("@") && trimmed.substringAfter("@", "").contains(".")
+    val digitsOnly = trimmed.filter { it.isDigit() }
+    val looksLikePhone = digitsOnly.length >= 8 && trimmed.all { it.isDigit() || it in setOf('+', '-', ' ', '(', ')') }
+    return looksLikeEmail || looksLikePhone
+}
+
+private fun resolveDisplayName(mode: AuthMode, fullName: String, contact: String): String {
+    if (mode == AuthMode.REGISTER) return fullName.trim()
+    val trimmed = contact.trim()
+    return if (trimmed.contains("@")) {
+        trimmed.substringBefore("@").ifBlank { "MFCS Fan" }
+    } else {
+        val digits = trimmed.filter { it.isDigit() }
+        if (digits.length >= 4) "Member • ${digits.takeLast(4)}" else "MFCS Fan"
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MfcsAuthBottomSheet(
@@ -75,12 +99,41 @@ fun MfcsAuthBottomSheet(
     onAuthSuccess: (AuthUserSession) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val focusManager = LocalFocusManager.current
+
     var mode by remember { mutableStateOf(initialMode) }
     var fullName by remember { mutableStateOf("") }
     var contact by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    fun submitForm() {
+        val cleanContact = contact.trim()
+        val cleanName = fullName.trim()
+        when {
+            mode == AuthMode.REGISTER && cleanName.length < 2 -> {
+                errorMessage = "Нэрээ дор хаяж 2 тэмдэгттэй оруулна уу."
+            }
+            !isValidEmailOrPhone(cleanContact) -> {
+                errorMessage = "Зөв имэйл хаяг эсвэл утасны дугаар оруулна уу."
+            }
+            password.length < 6 -> {
+                errorMessage = "Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой."
+            }
+            else -> {
+                focusManager.clearFocus()
+                onAuthSuccess(
+                    AuthUserSession(
+                        displayName = resolveDisplayName(mode, cleanName, cleanContact),
+                        contact = cleanContact,
+                        isNewRegistration = mode == AuthMode.REGISTER
+                    )
+                )
+                onDismiss()
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -101,7 +154,7 @@ fun MfcsAuthBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "MFCS ACCOUNT",
                         color = AuthRed,
@@ -117,17 +170,16 @@ fun MfcsAuthBottomSheet(
                     )
                 }
 
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Хаах",
-                    tint = AuthGray,
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clickable { onDismiss() }
-                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Хаах",
+                        tint = AuthGray,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
 
-            // Нэвтрэх / Бүртгүүлэх горим солих товч
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -177,6 +229,13 @@ fun MfcsAuthBottomSheet(
                     leadingIcon = {
                         Icon(Icons.Default.Person, contentDescription = null, tint = AuthGray)
                     },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Text,
+                        imeAction = ImeAction.Next
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                    ),
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = AuthWhite,
@@ -199,7 +258,13 @@ fun MfcsAuthBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("Имэйл эсвэл утасны дугаар", color = AuthGray, fontSize = 12.sp) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                ),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = AuthWhite,
@@ -228,13 +293,19 @@ fun MfcsAuthBottomSheet(
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = null,
+                            contentDescription = if (passwordVisible) "Нууц үг нуух" else "Нууц үг харах",
                             tint = AuthGray
                         )
                     }
                 },
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { submitForm() }
+                ),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = AuthWhite,
@@ -263,36 +334,7 @@ fun MfcsAuthBottomSheet(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(AuthRed)
-                    .clickable {
-                        val cleanContact = contact.trim()
-                        val cleanName = fullName.trim()
-                        when {
-                            mode == AuthMode.REGISTER && cleanName.length < 2 -> {
-                                errorMessage = "Нэрээ зөв оруулна уу."
-                            }
-                            cleanContact.isEmpty() -> {
-                                errorMessage = "Имэйл эсвэл утасны дугаараа оруулна уу."
-                            }
-                            password.length < 6 -> {
-                                errorMessage = "Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой."
-                            }
-                            else -> {
-                                val resolvedName = if (mode == AuthMode.REGISTER) {
-                                    cleanName
-                                } else {
-                                    cleanContact.substringBefore("@").ifBlank { "MFCS Fan" }
-                                }
-                                onAuthSuccess(
-                                    AuthUserSession(
-                                        displayName = resolvedName,
-                                        contact = cleanContact,
-                                        isNewRegistration = mode == AuthMode.REGISTER
-                                    )
-                                )
-                                onDismiss()
-                            }
-                        }
-                    }
+                    .clickable { submitForm() }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {

@@ -30,10 +30,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -47,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +100,13 @@ private fun buildDivisionAthletes(
     baseReachCm: Int,
     rosterSeed: List<Triple<String, String, String>>
 ): List<MfcsAthlete> {
+    val teams = listOf(
+        "Garuda Fight Club",
+        "Khan MMA Academy",
+        "Nomad Combat Team",
+        "Ulaanbaatar Grappling",
+        "Altai Warriors"
+    )
     return rosterSeed.mapIndexed { index, (name, nickname, style) ->
         val wins = 13 - (index / 2)
         val losses = (index % 3) + (index / 4)
@@ -103,13 +115,7 @@ private fun buildDivisionAthletes(
         val subWins = (wins * 0.30).toInt().coerceAtLeast(0)
         val height = "${baseHeightCm + ((index % 3) - 1) * 2} см"
         val reach = "${baseReachCm + ((index % 4) - 1) * 2} см"
-        val teams = listOf(
-            "Garuda Fight Club",
-            "Khan MMA Academy",
-            "Nomad Combat Team",
-            "Ulaanbaatar Grappling",
-            "Altai Warriors"
-        )
+
         MfcsAthlete(
             id = "${prefixId}_${index + 1}",
             name = name,
@@ -129,7 +135,6 @@ private fun buildDivisionAthletes(
 }
 
 private val mfcsAthletesList: List<MfcsAthlete> = listOf(
-    // 1. 57KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.FLY_57,
         prefixId = "w57",
@@ -148,7 +153,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("С. ХАНГАЙ", "\"EDGE\"", "All-Rounder")
         )
     ),
-    // 2. 61KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.BANTAM_61,
         prefixId = "w61",
@@ -167,7 +171,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("У. БАТСАЙХАН", "\"RAZOR\"", "All-Rounder")
         )
     ),
-    // 3. 66KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.FEATHER_66,
         prefixId = "w66",
@@ -186,7 +189,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("Р. БАЯРМӨНХ", "\"SPARK\"", "Counter Striker")
         )
     ),
-    // 4. 70KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.LIGHT_70,
         prefixId = "w70",
@@ -205,7 +207,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("О. ЭРДЭНЭМӨНХ", "\"CRUSHER\"", "Heavy Striker")
         )
     ),
-    // 5. 77KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.WELTER_77,
         prefixId = "w77",
@@ -224,7 +225,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("З. МӨНХДАЛАЙ", "\"TEMPEST\"", "All-Rounder")
         )
     ),
-    // 6. 84+KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.HEAVY_84_PLUS,
         prefixId = "w84",
@@ -249,12 +249,21 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
 @Composable
 fun MfcsAthletesScreen() {
     var selectedWeight by remember { mutableStateOf(AthleteWeightClass.FLY_57) }
+    var searchQuery by remember { mutableStateOf("") }
     var selectedAthlete by remember { mutableStateOf<MfcsAthlete?>(null) }
 
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    val filteredAthletes = remember(selectedWeight) {
-        mfcsAthletesList.filter { it.weightClass == selectedWeight }
+    val filteredAthletes = remember(selectedWeight, searchQuery) {
+        val trimmed = searchQuery.trim()
+        mfcsAthletesList.filter { athlete ->
+            val matchesWeight = athlete.weightClass == selectedWeight
+            val matchesQuery = trimmed.isEmpty() ||
+                    athlete.name.contains(trimmed, ignoreCase = true) ||
+                    athlete.nickname.contains(trimmed, ignoreCase = true) ||
+                    athlete.team.contains(trimmed, ignoreCase = true)
+            matchesWeight && matchesQuery
+        }
     }
 
     selectedAthlete?.let { athlete ->
@@ -276,9 +285,12 @@ fun MfcsAthletesScreen() {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = athlete.weightClass.divisionTitle,
                             color = AthAccentRed,
@@ -289,24 +301,28 @@ fun MfcsAthletesScreen() {
                             text = athlete.name,
                             color = AthTextWhite,
                             fontSize = 20.sp,
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = athlete.nickname,
                             color = AthGold,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Хаах",
-                        tint = AthTextGray,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clickable { selectedAthlete = null }
-                    )
+                    IconButton(onClick = { selectedAthlete = null }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Хаах",
+                            tint = AthTextGray,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
 
                 Row(
@@ -340,7 +356,7 @@ fun MfcsAthletesScreen() {
                         .background(AthCardDark)
                         .border(1.dp, AthBorderGray, RoundedCornerShape(12.dp))
                         .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     InfoRow(label = "STYLE", value = athlete.style)
                     InfoRow(label = "HEIGHT / REACH", value = "${athlete.height}  •  ${athlete.reach}")
@@ -413,9 +429,55 @@ fun MfcsAthletesScreen() {
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "athlete_search") {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    placeholder = {
+                        Text(
+                            text = "Нэр, хоч эсвэл багийн нэрээр хайх...",
+                            color = AthTextMuted,
+                            fontSize = 12.sp
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Хайх",
+                            tint = AthTextGray,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Хайлт цэвэрлэх",
+                                    tint = AthTextGray,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = AthCardDark,
+                        unfocusedContainerColor = AthCardDark,
+                        focusedTextColor = AthTextWhite,
+                        unfocusedTextColor = AthTextWhite,
+                        cursorColor = AthAccentRed,
+                        focusedBorderColor = AthAccentRed,
+                        unfocusedBorderColor = AthBorderGray
+                    )
+                )
+            }
+
             item(key = "athlete_weights") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(AthleteWeightClass.entries) { weightClass ->
+                    items(AthleteWeightClass.entries, key = { it.name }) { weightClass ->
                         val isSelected = weightClass == selectedWeight
                         Box(
                             modifier = Modifier
@@ -463,14 +525,42 @@ fun MfcsAthletesScreen() {
                 }
             }
 
-            items(filteredAthletes, key = { it.id }) { athlete ->
-                AthleteRosterCard(
-                    athlete = athlete,
-                    onClick = { selectedAthlete = athlete }
-                )
+            if (filteredAthletes.isEmpty()) {
+                item(key = "empty_athletes") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(AthCardDark)
+                            .border(1.dp, AthBorderGray, RoundedCornerShape(14.dp))
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Тамирчин олдсонгүй",
+                            color = AthTextWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Өөр нэрээр хайх эсвэл жингийн ангиллаа шалгана уу.",
+                            color = AthTextGray,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                items(filteredAthletes, key = { it.id }) { athlete ->
+                    AthleteRosterCard(
+                        athlete = athlete,
+                        onClick = { selectedAthlete = athlete }
+                    )
+                }
             }
 
-            item { Spacer(modifier = Modifier.height(20.dp)) }
+            item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(12.dp)) }
         }
     }
 }
@@ -616,13 +706,17 @@ private fun StatBox(
             text = value,
             color = highlightColor,
             fontSize = 15.sp,
-            fontWeight = FontWeight.Black
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = label,
             color = AthTextMuted,
             fontSize = 9.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -648,7 +742,9 @@ private fun InfoRow(
             text = value,
             color = AthTextWhite,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -71,13 +71,33 @@ data class AuthUserSession(
     val isNewRegistration: Boolean
 )
 
-private fun isValidEmailOrPhone(contact: String): Boolean {
+private fun isValidEmail(value: String): Boolean {
+    val emailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+    return emailRegex.matches(value)
+}
+
+private fun isValidPhone(value: String): Boolean {
+    val allowedChars = value.all { it.isDigit() || it in setOf('+', '-', ' ', '(', ')') }
+    if (!allowedChars) return false
+    val digitsOnly = value.filter { it.isDigit() }
+    return digitsOnly.length in 8..15
+}
+
+private fun validateContact(contact: String): String? {
     val trimmed = contact.trim()
-    if (trimmed.isEmpty()) return false
-    val looksLikeEmail = trimmed.contains("@") && trimmed.substringAfter("@", "").contains(".")
-    val digitsOnly = trimmed.filter { it.isDigit() }
-    val looksLikePhone = digitsOnly.length >= 8 && trimmed.all { it.isDigit() || it in setOf('+', '-', ' ', '(', ')') }
-    return looksLikeEmail || looksLikePhone
+    if (trimmed.isEmpty()) {
+        return "Имэйл хаяг эсвэл утасны дугаараа оруулна уу."
+    }
+    if (trimmed.contains("@")) {
+        if (!isValidEmail(trimmed)) {
+            return "Зөв имэйл хаяг оруулна уу (жишээ: fan@mfcs.mn)."
+        }
+        return null
+    }
+    if (!isValidPhone(trimmed)) {
+        return "Зөв утасны дугаар оруулна уу (жишээ: 99112233)."
+    }
+    return null
 }
 
 private fun resolveDisplayName(mode: AuthMode, fullName: String, contact: String): String {
@@ -108,15 +128,25 @@ fun MfcsAuthBottomSheet(
     var passwordVisible by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    val contactKeyboardType = remember(contact) {
+        val trimmed = contact.trim()
+        val startsLikePhone = trimmed.isNotEmpty() &&
+                !trimmed.contains("@") &&
+                trimmed.all { it.isDigit() || it in setOf('+', '-', ' ', '(', ')') }
+        if (startsLikePhone) KeyboardType.Phone else KeyboardType.Email
+    }
+
     fun submitForm() {
         val cleanContact = contact.trim()
         val cleanName = fullName.trim()
+        val contactError = validateContact(cleanContact)
+
         when {
             mode == AuthMode.REGISTER && cleanName.length < 2 -> {
                 errorMessage = "Нэрээ дор хаяж 2 тэмдэгттэй оруулна уу."
             }
-            !isValidEmailOrPhone(cleanContact) -> {
-                errorMessage = "Зөв имэйл хаяг эсвэл утасны дугаар оруулна уу."
+            contactError != null -> {
+                errorMessage = contactError
             }
             password.length < 6 -> {
                 errorMessage = "Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой."
@@ -259,7 +289,7 @@ fun MfcsAuthBottomSheet(
                 singleLine = true,
                 label = { Text("Имэйл эсвэл утасны дугаар", color = AuthGray, fontSize = 12.sp) },
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
+                    keyboardType = contactKeyboardType,
                     imeAction = ImeAction.Next
                 ),
                 keyboardActions = KeyboardActions(

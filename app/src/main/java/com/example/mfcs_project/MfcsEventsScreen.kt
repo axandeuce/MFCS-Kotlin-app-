@@ -27,18 +27,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -190,7 +188,7 @@ private val upcomingEventsCatalog = listOf(
         countdownText = "03 ӨДӨР : 07 ЦАГ : 08 МИН",
         isPpv = true,
         hasTitleFight = true,
-        isThisMonth = true,
+        isThisMonth = false,
         ticketPriceLabel = "VIP PPV • 25,000₮",
         bouts = mfcs12FightCard
     ),
@@ -199,13 +197,13 @@ private val upcomingEventsCatalog = listOf(
         eventCode = "NOMAD 14",
         title = "NOMAD FIGHT NIGHT: STEPPE FURY",
         monthShort = "DEC",
-        dayNumber = "12",
-        fullDateAndTime = "DEC 12, 2026 • 20:00 ULAT",
+        dayNumber = "18",
+        fullDateAndTime = "DEC 18, 2026 • 20:00 ULAT",
         venue = "ASA Arena • Ulaanbaatar",
-        countdownText = "17 ӨДӨР : 08 ЦАГ",
+        countdownText = "04 ӨДӨР : 09 ЦАГ",
         isPpv = false,
         hasTitleFight = false,
-        isThisMonth = false,
+        isThisMonth = true,
         ticketPriceLabel = "FIGHT PASS FREE",
         bouts = mfcs12FightCard.mapIndexed { idx, b -> b.copy(id = "up2_$idx") }
     ),
@@ -217,10 +215,10 @@ private val upcomingEventsCatalog = listOf(
         dayNumber = "27",
         fullDateAndTime = "DEC 27, 2026 • 19:30 ULAT",
         venue = "Buyant-Ukhaa Palace • UB",
-        countdownText = "32 ӨДӨР : 07 ЦАГ",
+        countdownText = "13 ӨДӨР : 07 ЦАГ",
         isPpv = true,
         hasTitleFight = true,
-        isThisMonth = false,
+        isThisMonth = true,
         ticketPriceLabel = "VIP PPV • 30,000₮",
         bouts = mfcs12FightCard.mapIndexed { idx, b -> b.copy(id = "up3_$idx") }
     ),
@@ -232,7 +230,7 @@ private val upcomingEventsCatalog = listOf(
         dayNumber = "16",
         fullDateAndTime = "JAN 16, 2027 • 19:00 ULAT",
         venue = "Darkhan Sports Complex",
-        countdownText = "52 ӨДӨР",
+        countdownText = "33 ӨДӨР",
         isPpv = false,
         hasTitleFight = false,
         isThisMonth = false,
@@ -313,7 +311,6 @@ private fun UpcomingEventsOverview(
             .fillMaxSize()
             .background(UpBgBlack)
     ) {
-        // Гүйлгэх үед дээд статус самбар/камер дээр ямар ч текст давхцахгүй байлгах хөдөлгөөнгүй толгой хэсэг
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -383,7 +380,7 @@ private fun UpcomingEventsOverview(
         ) {
             item(key = "upcoming_filters") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(UpcomingFilter.entries) { filter ->
+                    items(UpcomingFilter.entries, key = { it.name }) { filter ->
                         val isSelected = filter == selectedFilter
                         Box(
                             modifier = Modifier
@@ -403,6 +400,49 @@ private fun UpcomingEventsOverview(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.5.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (events.isEmpty()) {
+                item(key = "empty_upcoming") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(UpCardDark)
+                            .border(1.dp, UpBorderGray, RoundedCornerShape(14.dp))
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Эвент олдсонгүй",
+                            color = UpTextWhite,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            text = "Энэ шүүлтүүрт тохирох тэмцээн одоогоор байхгүй байна.",
+                            color = UpTextGray,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(UpAccentRed)
+                                .clickable { onSelectFilter(UpcomingFilter.ALL) }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = "БҮХ ЭВЕНТИЙГ ХАРАХ",
+                                color = UpTextWhite,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black
                             )
                         }
                     }
@@ -442,8 +482,8 @@ private fun UpcomingEventsOverview(
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(20.dp))
+            item(key = "overview_bottom_spacer") {
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -574,6 +614,7 @@ private fun HeroUpcomingCard(
         ) {
             FaceOffFighterMini(
                 fighter = mainBout.redCorner,
+                alignEnd = false,
                 modifier = Modifier.weight(1f)
             )
 
@@ -597,6 +638,7 @@ private fun HeroUpcomingCard(
 
             FaceOffFighterMini(
                 fighter = mainBout.blueCorner,
+                alignEnd = true,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -652,6 +694,42 @@ private fun HeroUpcomingCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FaceOffFighterMini(
+    fighter: UpcomingFighterProfile,
+    alignEnd: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = fighter.rankBadge,
+            color = fighter.cornerColor,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = fighter.name,
+            color = UpTextWhite,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = fighter.record,
+            color = UpTextGray,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -784,7 +862,6 @@ private fun UpcomingEventFightCardDetail(
             .fillMaxSize()
             .background(UpBgBlack)
     ) {
-        // Дэлгэрэнгүй хэсгийн дээд тогтвортой хэсэг
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -856,124 +933,126 @@ private fun UpcomingEventFightCardDetail(
                 top = 12.dp,
                 bottom = navBarPadding.calculateBottomPadding() + 24.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item(key = "up_detail_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "${event.eventCode} • ${event.bouts.size * 2} FIGHTERS LINEUP",
-                            color = UpAccentRed,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.8.sp
+            item(key = "event_detail_header") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(UpDeepRed, UpCardDark)))
+                        .border(1.dp, UpAccentRed.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "${event.eventCode} • ${event.countdownText}",
+                        color = UpGold,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        text = event.title,
+                        color = UpTextWhite,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            tint = UpTextGray,
+                            modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = event.title,
-                            color = UpTextWhite,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Black
+                            text = event.fullDateAndTime,
+                            color = UpTextGray,
+                            fontSize = 12.sp
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CalendarMonth,
-                                contentDescription = null,
-                                tint = UpTextGray,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "${event.fullDateAndTime} • ${event.venue}",
-                                color = UpTextGray,
-                                fontSize = 12.sp
-                            )
-                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = UpTextGray,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = event.venue,
+                            color = UpTextGray,
+                            fontSize = 12.sp
+                        )
                     }
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(UpDeepRed, UpCardDark)
-                                )
-                            )
-                            .border(1.dp, UpAccentRed.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
-                            .then(
-                                if (onNavigateToFightPass != null) {
-                                    Modifier.clickable { onNavigateToFightPass() }
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(top = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ConfirmationNumber,
-                                contentDescription = null,
-                                tint = UpAccentRed,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = "BROADCAST & ACCESS",
-                                    color = UpTextGray,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
+                        Text(
+                            text = event.ticketPriceLabel,
+                            color = UpTextWhite,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+
+                        if (onNavigateToFightPass != null) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(UpAccentRed)
+                                    .clickable { onNavigateToFightPass() }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ConfirmationNumber,
+                                    contentDescription = null,
+                                    tint = UpTextWhite,
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = event.ticketPriceLabel,
+                                    text = "FIGHT PASS",
                                     color = UpTextWhite,
-                                    fontSize = 13.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Black
                                 )
                             }
                         }
-
-                        Text(
-                            text = if (onNavigateToFightPass != null) "GET ACCESS ›" else "STARTS IN ${event.countdownText.substringBefore(":")}",
-                            color = UpAccentRed,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black
-                        )
                     }
                 }
             }
 
             items(event.bouts, key = { it.id }) { bout ->
-                UpcomingMatchupCard(bout = bout)
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(20.dp))
+                BoutMatchupCard(bout = bout)
             }
         }
     }
 }
 
 @Composable
-private fun UpcomingMatchupCard(bout: UpcomingBoutMatchup) {
+private fun BoutMatchupCard(bout: UpcomingBoutMatchup) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(UpCardDark)
             .border(
-                width = if (bout.isTitleBout) 1.2.dp else 1.dp,
-                color = if (bout.isTitleBout) UpGold.copy(alpha = 0.7f) else UpBorderGray,
-                shape = RoundedCornerShape(16.dp)
+                1.dp,
+                if (bout.isTitleBout) UpGold.copy(alpha = 0.7f) else UpBorderGray,
+                RoundedCornerShape(14.dp)
             )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -984,8 +1063,7 @@ private fun UpcomingMatchupCard(bout: UpcomingBoutMatchup) {
                 text = bout.cardSegment,
                 color = if (bout.isTitleBout) UpGold else UpAccentRed,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.6.sp
+                fontWeight = FontWeight.Black
             )
             Text(
                 text = "${bout.weightClass} • ${bout.rounds}",
@@ -1002,122 +1080,45 @@ private fun UpcomingMatchupCard(bout: UpcomingBoutMatchup) {
         ) {
             FaceOffFighterMini(
                 fighter = bout.redCorner,
+                alignEnd = false,
                 modifier = Modifier.weight(1f)
             )
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Text(
+                text = "VS",
+                color = UpAccentRed,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Black,
                 modifier = Modifier.padding(horizontal = 8.dp)
-            ) {
-                Text(
-                    text = "VS",
-                    color = UpTextWhite,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
-
+            )
             FaceOffFighterMini(
                 fighter = bout.blueCorner,
+                alignEnd = true,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+        HorizontalDivider(color = UpBorderGray.copy(alpha = 0.6f))
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(UpCardInner)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = "${bout.redCorner.height} / ${bout.redCorner.reach}",
-                color = UpTextWhite,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                color = UpTextMuted,
+                fontSize = 10.sp
             )
             Text(
-                text = "ӨНДӨР / АЛД",
+                text = "HEIGHT / REACH",
                 color = UpTextMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = "${bout.blueCorner.height} / ${bout.blueCorner.reach}",
-                color = UpTextWhite,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+                color = UpTextMuted,
+                fontSize = 10.sp
             )
         }
-    }
-}
-
-@Composable
-private fun FaceOffFighterMini(
-    fighter: UpcomingFighterProfile,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            fighter.cornerColor.copy(alpha = 0.35f),
-                            UpCardInner
-                        )
-                    )
-                )
-                .border(1.5.dp, fighter.cornerColor, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = fighter.name,
-                tint = UpTextWhite,
-                modifier = Modifier.size(36.dp)
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
-                .background(fighter.cornerColor.copy(alpha = 0.2f))
-                .padding(horizontal = 6.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = fighter.rankBadge,
-                color = UpTextWhite,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-
-        Text(
-            text = fighter.name,
-            color = UpTextWhite,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
-
-        Text(
-            text = fighter.record,
-            color = UpTextGray,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold
-        )
     }
 }

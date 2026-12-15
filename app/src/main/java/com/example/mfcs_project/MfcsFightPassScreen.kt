@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -280,9 +281,7 @@ fun MfcsFightPassScreen() {
                             RoundedCornerShape(8.dp)
                         )
                         .clickable {
-                            if (isVipUnlocked) {
-                                isVipUnlocked = false
-                            } else {
+                            if (!isVipUnlocked) {
                                 requestVipCheckout()
                             }
                         }
@@ -335,7 +334,7 @@ fun MfcsFightPassScreen() {
 
             item(key = "fp_categories") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(FightPassCategory.entries) { category ->
+                    items(FightPassCategory.entries, key = { it.name }) { category ->
                         val isSelected = category == selectedCategory
                         Box(
                             modifier = Modifier
@@ -383,18 +382,61 @@ fun MfcsFightPassScreen() {
                 }
             }
 
-            items(filteredVideos, key = { it.id }) { video ->
-                FightPassVideoRowCard(
-                    video = video,
-                    isCurrent = video.id == activeVideo.id,
-                    isVipUnlocked = isVipUnlocked,
-                    onClick = {
-                        activeVideo = video
-                        if (video.isVipOnly && !isVipUnlocked) {
-                            requestVipCheckout()
+            if (filteredVideos.isEmpty()) {
+                item(key = "empty_library") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(FpCardDark)
+                            .border(1.dp, FpBorderGray, RoundedCornerShape(12.dp))
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Энэ ангилалд бичлэг алга",
+                            color = FpTextWhite,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Өөр ангилал сонгох эсвэл бүх бичлэгийг үзнэ үү.",
+                            color = FpTextGray,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(FpAccentRed)
+                                .clickable { selectedCategory = FightPassCategory.ALL }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = "ALL VIDEOS",
+                                color = FpTextWhite,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black
+                            )
                         }
                     }
-                )
+                }
+            } else {
+                items(filteredVideos, key = { it.id }) { video ->
+                    FightPassVideoRowCard(
+                        video = video,
+                        isCurrent = video.id == activeVideo.id,
+                        isVipUnlocked = isVipUnlocked,
+                        onClick = {
+                            activeVideo = video
+                            if (video.isVipOnly && !isVipUnlocked) {
+                                requestVipCheckout()
+                            }
+                        }
+                    )
+                }
             }
 
             item(key = "vip_membership_banner") {
@@ -405,11 +447,14 @@ fun MfcsFightPassScreen() {
                         if (!isVipUnlocked) {
                             requestVipCheckout()
                         }
+                    },
+                    onCancelClick = {
+                        isVipUnlocked = false
                     }
                 )
             }
 
-            item { Spacer(modifier = Modifier.height(20.dp)) }
+            item(key = "bottom_spacer") { Spacer(modifier = Modifier.height(20.dp)) }
         }
     }
 }
@@ -680,7 +725,8 @@ private fun FightPassVideoRowCard(
 private fun VipPassSubscriptionCard(
     isVipUnlocked: Boolean,
     isLoggedIn: Boolean,
-    onActivateClick: () -> Unit
+    onActivateClick: () -> Unit,
+    onCancelClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -730,7 +776,7 @@ private fun VipPassSubscriptionCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(if (isVipUnlocked) FpGreen else FpAccentRed)
-                .clickable { onActivateClick() }
+                .clickable { if (!isVipUnlocked) onActivateClick() }
                 .padding(vertical = 11.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -744,6 +790,19 @@ private fun VipPassSubscriptionCard(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 0.5.sp
+            )
+        }
+
+        if (isVipUnlocked) {
+            Text(
+                text = "VIP эрх цуцлах",
+                color = FpTextMuted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .clickable { onCancelClick() }
+                    .padding(top = 2.dp)
             )
         }
     }

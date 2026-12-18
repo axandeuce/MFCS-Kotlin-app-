@@ -79,7 +79,7 @@ data class MfcsNewsArticle(
     val isFeatured: Boolean = false
 )
 
-private val mfcsNewsList = listOf(
+private val defaultMfcsNewsList = listOf(
     MfcsNewsArticle(
         id = "news_1",
         badge = "MAIN EVENT",
@@ -127,15 +127,16 @@ private val mfcsNewsList = listOf(
 @Composable
 fun MfcsNewsScreen() {
     var selectedCategory by remember { mutableStateOf(NewsCategory.ALL) }
+    val newsList = remember { defaultMfcsNewsList }
     var selectedArticle by remember { mutableStateOf<MfcsNewsArticle?>(null) }
 
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    val filteredArticles = remember(selectedCategory) {
+    val filteredArticles = remember(selectedCategory, newsList) {
         if (selectedCategory == NewsCategory.ALL) {
-            mfcsNewsList
+            newsList
         } else {
-            mfcsNewsList.filter { it.category == selectedCategory }
+            newsList.filter { it.category == selectedCategory }
         }
     }
 

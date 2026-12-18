@@ -128,8 +128,7 @@ private fun buildDivisionAthletes(
     }
 }
 
-private val mfcsAthletesList: List<MfcsAthlete> = listOf(
-    // 1. 57KG (10 тамирчин)
+private val defaultMfcsAthletesList: List<MfcsAthlete> = listOf(
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.FLY_57,
         prefixId = "w57",
@@ -148,7 +147,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("С. ХАНГАЙ", "\"EDGE\"", "All-Rounder")
         )
     ),
-    // 2. 61KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.BANTAM_61,
         prefixId = "w61",
@@ -167,7 +165,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("У. БАТСАЙХАН", "\"RAZOR\"", "All-Rounder")
         )
     ),
-    // 3. 66KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.FEATHER_66,
         prefixId = "w66",
@@ -186,7 +183,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("Р. БАЯРМӨНХ", "\"SPARK\"", "Counter Striker")
         )
     ),
-    // 4. 70KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.LIGHT_70,
         prefixId = "w70",
@@ -205,7 +201,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("О. ЭРДЭНЭМӨНХ", "\"CRUSHER\"", "Heavy Striker")
         )
     ),
-    // 5. 77KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.WELTER_77,
         prefixId = "w77",
@@ -224,7 +219,6 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
             Triple("З. МӨНХДАЛАЙ", "\"TEMPEST\"", "All-Rounder")
         )
     ),
-    // 6. 84+KG (10 тамирчин)
     buildDivisionAthletes(
         weightClass = AthleteWeightClass.HEAVY_84_PLUS,
         prefixId = "w84",
@@ -249,12 +243,13 @@ private val mfcsAthletesList: List<MfcsAthlete> = listOf(
 @Composable
 fun MfcsAthletesScreen() {
     var selectedWeight by remember { mutableStateOf(AthleteWeightClass.FLY_57) }
+    val athletesList = remember { defaultMfcsAthletesList }
     var selectedAthlete by remember { mutableStateOf<MfcsAthlete?>(null) }
 
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
 
-    val filteredAthletes = remember(selectedWeight) {
-        mfcsAthletesList.filter { it.weightClass == selectedWeight }
+    val filteredAthletes = remember(selectedWeight, athletesList) {
+        athletesList.filter { it.weightClass == selectedWeight }
     }
 
     selectedAthlete?.let { athlete ->

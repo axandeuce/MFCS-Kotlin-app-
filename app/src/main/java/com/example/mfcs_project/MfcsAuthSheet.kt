@@ -75,6 +75,7 @@ fun MfcsAuthBottomSheet(
     onAuthSuccess: (AuthUserSession) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     var mode by remember { mutableStateOf(initialMode) }
     var fullName by remember { mutableStateOf("") }
     var contact by remember { mutableStateOf("") }
@@ -127,7 +128,6 @@ fun MfcsAuthBottomSheet(
                 )
             }
 
-            // Нэвтрэх / Бүртгүүлэх горим солих товч
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -198,7 +198,7 @@ fun MfcsAuthBottomSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("Имэйл эсвэл утасны дугаар", color = AuthGray, fontSize = 12.sp) },
+                label = { Text("Имэйл хаяг (жишээ: fan@mfcs.mn)", color = AuthGray, fontSize = 12.sp) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -264,14 +264,15 @@ fun MfcsAuthBottomSheet(
                     .clip(RoundedCornerShape(12.dp))
                     .background(AuthRed)
                     .clickable {
-                        val cleanContact = contact.trim()
+                        val cleanEmail = contact.trim()
                         val cleanName = fullName.trim()
+
                         when {
                             mode == AuthMode.REGISTER && cleanName.length < 2 -> {
                                 errorMessage = "Нэрээ зөв оруулна уу."
                             }
-                            cleanContact.isEmpty() -> {
-                                errorMessage = "Имэйл эсвэл утасны дугаараа оруулна уу."
+                            cleanEmail.isEmpty() || !cleanEmail.contains("@") -> {
+                                errorMessage = "Хүчинтэй имэйл хаяг оруулна уу."
                             }
                             password.length < 6 -> {
                                 errorMessage = "Нууц үг хамгийн багадаа 6 тэмдэгт байх ёстой."
@@ -280,12 +281,12 @@ fun MfcsAuthBottomSheet(
                                 val resolvedName = if (mode == AuthMode.REGISTER) {
                                     cleanName
                                 } else {
-                                    cleanContact.substringBefore("@").ifBlank { "MFCS Fan" }
+                                    cleanEmail.substringBefore("@").ifBlank { "MFCS Fan" }
                                 }
                                 onAuthSuccess(
                                     AuthUserSession(
                                         displayName = resolvedName,
-                                        contact = cleanContact,
+                                        contact = cleanEmail,
                                         isNewRegistration = mode == AuthMode.REGISTER
                                     )
                                 )
